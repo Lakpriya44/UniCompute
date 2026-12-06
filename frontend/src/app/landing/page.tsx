@@ -1,8 +1,6 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import LandingBackdrop from "@/components/LandingBackdrop";
-import { getHeroVideoSources } from "@/lib/hero-media";
 
 import {
   ArrowRight,
@@ -18,7 +16,7 @@ import {
 import styles from "@/styles/landing.module.css";
 
 export const metadata: Metadata = {
-  title: "Power Your Research",
+  title: "UniCompute | Research computing, simplified",
   description:
     "Access university HPC resources, submit jobs, and manage computing workloads with UniCompute.",
 };
@@ -36,13 +34,13 @@ const features = [
     title: "Simple Job Submission",
     text: "Configure and submit HPC workloads without complex commands.",
     href: "/jobs/new",
-    label: "Submit a demo job",
+    label: "Configure a workload",
   },
   {
     icon: Activity,
     title: "Job Monitoring",
     text: "Track job progress, view history, and manage resource usage.",
-    href: "/",
+    href: "/dashboard",
     label: "View dashboard",
   },
 ];
@@ -56,7 +54,7 @@ export default function LandingPage() {
 
       {/* Navigation */}
       <header className={styles.header}>
-        <Link className={styles.brand} href="/landing">
+        <Link className={styles.brand} href="/">
           <span>
             <Cpu size={27} />
           </span>
@@ -72,8 +70,9 @@ export default function LandingPage() {
           </Link>
 
           <Link href="/login" className={styles.navLogin}>
-            Login <ArrowUpRight size={14} />
+            Sign in <ArrowUpRight size={14} />
           </Link>
+          <Link href="/register" className={styles.navRegister}>Register <ArrowRight size={14} /></Link>
         </nav>
       </header>
 
@@ -83,7 +82,7 @@ export default function LandingPage() {
           className={`${styles.hero} ${styles.photoHero}`}
           aria-labelledby="landing-title"
         >
-          <LandingBackdrop sources={getHeroVideoSources()} />
+
           <div className={styles.heroInner}>
             <div className={styles.heroCopy}>
               <div className={styles.kicker}>
@@ -92,9 +91,9 @@ export default function LandingPage() {
               </div>
 
               <h1 id="landing-title">
-                Power Your Research
+                More possibilities.
                 <br />
-                with <span>UniCompute</span>
+                <span>Less complexity.</span>
               </h1>
 
               <p>
@@ -108,7 +107,7 @@ export default function LandingPage() {
                   href="/register"
                   className={styles.getStarted}
                 >
-                  Get Started
+                  Register
                   <ArrowRight size={18} />
                 </Link>
 
@@ -116,7 +115,7 @@ export default function LandingPage() {
                   href="/login"
                   className={styles.loginButton}
                 >
-                  Login
+                  Sign in
                   <ArrowUpRight size={16} />
                 </Link>
               </div>
@@ -124,10 +123,17 @@ export default function LandingPage() {
               <div className={styles.heroNote}>
                 <ShieldCheck size={15} />
                 <span>
-                  Explore the demo · 250 starter credits
+                  One workspace for your next breakthrough
                 </span>
               </div>
             </div>
+            <aside className={styles.workspacePreview} aria-label="Research workflow illustration">
+              <div className={styles.previewTop}><span><Cpu size={20} /> UniCompute workspace</span><span className={styles.previewBadge}>A simpler workflow</span></div>
+              <div className={styles.previewTitle}><span>FROM IDEA TO INSIGHT</span><h2>Give your research<br />room to grow.</h2><p>Your tools, workloads, and progress. Together.</p></div>
+              <div className={styles.computeTiles}><div><Cpu size={23} /><strong>CPU</strong><span>Compute</span></div><div><CircuitBoard size={23} /><strong>GPU</strong><span>Accelerate</span></div><div><Layers3 size={23} /><strong>Memory</strong><span>Scale</span></div></div>
+              <ol className={styles.workflow}><li><span>01</span><div><strong>Configure your workload</strong><small>Choose the resources you need</small></div></li><li><span>02</span><div><strong>Submit with confidence</strong><small>A clear view before you begin</small></div></li><li><span>03</span><div><strong>Follow every step</strong><small>Keep your research moving forward</small></div></li></ol>
+              <div className={styles.previewFooter}><ShieldCheck size={14} /> Designed for university research</div>
+            </aside>
           </div>
         </section>
 
@@ -189,7 +195,7 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className={styles.footer}>
-        <Link className={styles.brand} href="/landing">
+        <Link className={styles.brand} href="/">
           <Cpu size={20} />
           UniCompute
         </Link>

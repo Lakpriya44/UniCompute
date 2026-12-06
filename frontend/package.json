@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:auth": "node tests/serve-auth-backend.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test tests/scheduler.test.cjs"
+    "test": "tsc -p tsconfig.test.json && node --test tests/scheduler.test.cjs tests/login.test.cjs"
   },
   "dependencies": {
     "lucide-react": "^1.68.0",

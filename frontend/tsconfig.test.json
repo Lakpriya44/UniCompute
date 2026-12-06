@@ -10,5 +10,5 @@
     "rootDir": "src",
     "outDir": ".test-build"
   },
-  "include": ["src/lib/scheduler.ts", "src/data/mock-data.ts", "src/services/mock-hpc-service.ts", "src/types/hpc.ts"]
+  "include": ["src/lib/scheduler.ts", "src/data/mock-data.ts", "src/services/mock-hpc-service.ts", "src/types/hpc.ts", "src/app/login/actions.ts"]
 }

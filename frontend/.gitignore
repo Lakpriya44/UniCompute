@@ -13,6 +13,8 @@
 # testing
 /coverage
 /.test-build/
+/.next-auth-test/
+/.next-auth-build/
 
 # next.js
 /.next/

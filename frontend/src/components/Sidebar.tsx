@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LogoutButton from "./LogoutButton";
 
 import {
   Cpu,
@@ -18,7 +19,6 @@ import {
   UserRound,
   X,
   FolderOpen,
-  LogOut,
 } from "lucide-react";
 
 // Sidebar navigation sections
@@ -28,7 +28,7 @@ const sections = [
     items: [
       {
         name: "Dashboard",
-        href: "/",
+        href: "/dashboard",
         icon: LayoutDashboard,
       },
       {
@@ -113,7 +113,7 @@ export default function Sidebar({
     >
       {/* UniCompute Logo */}
       <Link
-        href="/"
+        href="/dashboard"
         className="sidebar-logo"
         onClick={onNavigate}
       >
@@ -190,14 +190,7 @@ export default function Sidebar({
         </div>
 
         {/* Logout Button */}
-        <Link
-          href="/login"
-          className="logout-button"
-          onClick={onNavigate}
-        >
-          <LogOut size={19} />
-          <span>Logout</span>
-        </Link>
+        <LogoutButton />
 
       </div>
     </aside>
