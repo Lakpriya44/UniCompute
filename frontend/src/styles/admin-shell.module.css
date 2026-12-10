@@ -1,6 +1,0 @@
-.consoleLabel { display: flex; align-items: center; gap: 8px; margin: 5px 8px 23px; padding: 10px; border: 1px solid #2a4464; border-radius: 6px; color: #8ddcff; background: #10243f; font-size: 10px; }
-.workspaceLink { margin-top: 14px; }
-.adminIdentity { display: flex; align-items: center; gap: 8px; color: #245d9c; font-size: 12px; font-weight: 600; white-space: nowrap; }
-@media (max-width: 540px) {
-  .adminIdentity { font-size: 10px; gap: 5px; }
-}
