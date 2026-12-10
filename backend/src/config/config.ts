@@ -1,4 +1,11 @@
-export type SchedulerMode = 'mock' | 'slurm';
+/**
+ * mock    = built-in simulator
+ * dry-run = simulator for job states, plus the exact Slurm script and commands the
+ *           real adapter would run (logged and served at GET /jobs/:id/slurm). No SSH.
+ * slurm   = real cluster over SSH
+ */
+export type SchedulerMode = 'mock' | 'dry-run' | 'slurm';
+const SCHEDULER_MODES: SchedulerMode[] = ['mock', 'dry-run', 'slurm'];
 
 export interface SlurmConfig {
   host?: string;
@@ -48,8 +55,10 @@ export function getConfig(): AppConfig {
   if (production && jwtSecret.length < 32) {
     throw new Error('JWT_SECRET must be set to a random string of at least 32 characters in production.');
   }
-  const mode = (env.SCHEDULER_MODE || 'mock').toLowerCase();
-  if (mode !== 'mock' && mode !== 'slurm') throw new Error(`SCHEDULER_MODE must be "mock" or "slurm" (got "${mode}").`);
+  const mode = (env.SCHEDULER_MODE || 'mock').toLowerCase() as SchedulerMode;
+  if (!SCHEDULER_MODES.includes(mode)) {
+    throw new Error(`SCHEDULER_MODE must be one of ${SCHEDULER_MODES.join(', ')} (got "${mode}").`);
+  }
 
   return {
     nodeEnv,

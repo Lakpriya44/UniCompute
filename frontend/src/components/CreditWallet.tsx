@@ -6,7 +6,7 @@ import { Wallet, Info, ArrowRight, Plus, CheckCircle2 } from "lucide-react";
 import { useHPC } from "./HPCProvider";
 import { Loading, PageHeading, Panel } from "./ui";
 import { credits, dateTime } from "@/lib/format";
-import { hpcService } from "@/services/mock-hpc-service";
+import { hpcService } from "@/services/hpc-service";
 
 export default function CreditWallet() {
   const { data, refresh } = useHPC();

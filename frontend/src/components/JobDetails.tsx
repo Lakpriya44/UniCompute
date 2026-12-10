@@ -7,7 +7,8 @@ import { useHPC } from "./HPCProvider";
 import { EmptyState, Loading, PageHeading, Panel, StatusBadge } from "./ui";
 import { credits, dateTime, runtime } from "@/lib/format";
 import { isActive } from "@/lib/scheduler";
-import { hpcService } from "@/services/mock-hpc-service";
+import { hpcService, usingBackend } from "@/services/hpc-service";
+import SlurmActivity from "./SlurmActivity";
 
 export default function JobDetails({ id }: { id: string }) {
   const { data, refresh } = useHPC();
@@ -33,5 +34,6 @@ export default function JobDetails({ id }: { id: string }) {
       <Panel title="Execution progress" description="Mock scheduler timeline"><div className="panel-body"><div className="cluster-row"><span>{job.status === "Pending" ? "Waiting for available resources" : `${job.status} · Simulated progress`}</span><strong>{job.progress}%</strong></div><div className="progress-track" role="progressbar" aria-label="Mock execution progress" aria-valuenow={job.progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${job.progress}%` }} /></div><ol className="timeline"><li className="done"><strong>Submitted to mock queue</strong><small>{dateTime(job.submittedAt)} SLST</small></li><li className={job.startedAt ? "done" : ""}><strong>{job.startedAt ? "Resources allocated · Execution started" : job.status === "Cancelled" ? "Execution skipped" : "Awaiting resources"}</strong><small>{job.startedAt ? `${dateTime(job.startedAt)} SLST` : "Jobs wait at least 8 seconds and start in queue order."}</small></li><li className={job.finishedAt ? "done" : ""}><strong>{job.finishedAt ? job.status : "Awaiting completion"}</strong><small>{job.finishedAt ? `${dateTime(job.finishedAt)} SLST` : "The scheduler updates automatically."}</small></li></ol>{job.status === "Failed" && <div className="info-note"><AlertCircle size={16} />The demo failure scenario stopped execution at 50%. Half of the estimated credits were consumed; the rest were released.</div>}</div></Panel></div>
       <div className="stack"><Panel title="Credit summary"><div className="panel-body"><div className="cluster-row"><span>Estimated credits</span><strong>{credits(job.estimatedCredits)} cr</strong></div><div className="cluster-row"><span>Currently reserved</span><strong>{credits(isActive(job) ? job.estimatedCredits : 0)} cr</strong></div><div className="cluster-row"><span>Credits consumed</span><strong>{credits(job.chargedCredits)} cr</strong></div><hr className="rule" /><Link href="/credits" className="text-link">View Credit Wallet</Link></div></Panel><Panel title="Job actions"><div className="panel-body">{isActive(job) ? <><p className="muted">You can cancel a pending or running job.</p><button className="button danger" disabled={busy} onClick={() => setConfirm(true)}>Cancel job</button></> : <><p className="muted">This job has finished. Start another workload when you’re ready.</p><Link href="/jobs/new" className="button primary">Submit a new job</Link></>}</div></Panel></div>
     </div>
+    {usingBackend && <div style={{ marginTop: 22 }}><SlurmActivity jobId={job.id} active={isActive(job)} /></div>}
   </>;
 }

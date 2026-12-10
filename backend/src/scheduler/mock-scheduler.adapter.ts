@@ -47,8 +47,12 @@ export class MockSchedulerAdapter implements SchedulerPort {
   private readonly logger = new Logger(MockSchedulerAdapter.name);
   private jobs = new Map<string, MockJob>();
   private clock = Date.now();
-  /** Seeded from the wall clock so IDs stay unique across restarts (Job.schedulerJobId is unique in the DB). */
-  private nextId = Date.now();
+  /**
+   * Slurm-style numeric IDs. Seeded from tenths of a second since 2026 so they stay unique
+   * across restarts (Job.schedulerJobId is unique in the DB) while looking like real
+   * Slurm IDs (9 digits) instead of 13-digit timestamps.
+   */
+  private nextId = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 100);
 
   // Read lazily so tests and .env changes apply without re-creating the adapter.
   private get queueDelayMs() {

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, Info, Plus, Wallet, AlertCircle } from "lucide-react";
 import { useHPC } from "./HPCProvider";
 import { Loading, PageHeading, Panel } from "./ui";
-import { hpcService } from "@/services/mock-hpc-service";
+import { hpcService } from "@/services/hpc-service";
 import { estimateCredits, LIMITS, RATES, validateSubmission, type SubmissionErrors } from "@/lib/scheduler";
 import { credits } from "@/lib/format";
 import { WORKLOADS, type HPCJob, type JobSubmission } from "@/types/hpc";

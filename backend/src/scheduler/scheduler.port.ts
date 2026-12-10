@@ -64,6 +64,28 @@ export interface ClusterResourceAvailability {
   queuedJobs: number;
 }
 
+/** One command the backend ran (or, in dry-run mode, would run) on the HPC login node. */
+export interface SchedulerCommandEntry {
+  /** ISO 8601 */
+  at: string;
+  /** Plain-language step, e.g. "Submit to the queue" */
+  step: string;
+  command: string;
+  /** What Slurm printed (simulated in dry-run mode). */
+  output: string;
+}
+
+/** Everything the scheduler side did for one job: the batch script and the commands, oldest first. */
+export interface SchedulerCommandLog {
+  mode: 'dry-run' | 'slurm';
+  schedulerJobId: string;
+  /** Numeric Slurm job ID as sbatch would print it. */
+  slurmJobId: string;
+  scriptPath: string;
+  script: string;
+  commands: SchedulerCommandEntry[];
+}
+
 export interface SchedulerPort {
   /** Queue a job. Resolves with the scheduler's job ID and initial state (normally Pending). */
   submit(submission: SchedulerJobSubmission): Promise<SchedulerJobInfo>;
@@ -85,4 +107,10 @@ export interface SchedulerPort {
    * real schedulers keep their own clock and implement this as a no-op.
    */
   advanceSimulation(now?: Date): void;
+
+  /**
+   * Optional: the script and commands used for a job, for showing users what happened
+   * on the scheduler side. Returns null when nothing was recorded (e.g. plain mock mode).
+   */
+  getCommandLog?(schedulerJobId: string): SchedulerCommandLog | null;
 }

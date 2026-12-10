@@ -6,7 +6,7 @@ import { Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import { useHPC } from "./HPCProvider";
 import { Loading, PageHeading, Panel } from "./ui";
 import JobsTable from "./JobsTable";
-import { hpcService } from "@/services/mock-hpc-service";
+import { hpcService } from "@/services/hpc-service";
 import { JOB_STATUSES, type HPCJob } from "@/types/hpc";
 
 export default function JobHistory() {
