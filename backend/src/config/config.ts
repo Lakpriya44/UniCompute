@@ -22,7 +22,6 @@ export interface AppConfig {
   accessTtlSeconds: number;
   refreshTtlDays: number;
   starterCredits: number;
-  adminEmails: string[];
   enableDemoTopup: boolean;
   frontendUrl: string;
   currency: string;
@@ -57,7 +56,6 @@ export function getConfig(): AppConfig {
     accessTtlSeconds: int(env.JWT_ACCESS_TTL_SECONDS, 900),
     refreshTtlDays: int(env.JWT_REFRESH_TTL_DAYS, 7),
     starterCredits: int(env.STARTER_CREDITS, 250),
-    adminEmails: (env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     enableDemoTopup: (env.ENABLE_DEMO_TOPUP ?? (production ? 'false' : 'true')).toLowerCase() === 'true',
     frontendUrl: (opt(env.FRONTEND_URL) ?? 'http://localhost:3000').replace(/\/+$/, ''),
     currency: (opt(env.PAYMENT_CURRENCY) ?? 'USD').toUpperCase(),

@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { UsersService } from '../src/users/users.service';
 import { createTestApp, registerUser } from './helpers/create-app';
 
 describe('Auth, users and roles (e2e)', () => {
@@ -82,9 +83,23 @@ describe('Auth, users and roles (e2e)', () => {
       await api().get('/api/v1/admin/jobs').set(u.auth).expect(403);
     });
 
-    it('configured admin e-mails become ADMIN and can manage users and credits', async () => {
-      const admin = await registerUser(app, { email: 'admin@test.edu' });
-      expect(admin.user.role).toBe('ADMIN');
+    it('self-registration never grants ADMIN, even for an address that used to be in ADMIN_EMAILS', async () => {
+      process.env.ADMIN_EMAILS = 'old-admin@test.edu';
+      try {
+        const u = await registerUser(app, { email: 'old-admin@test.edu' });
+        expect(u.user.role).toBe('RESEARCHER');
+        await api().get('/api/v1/admin/users').set(u.auth).expect(403);
+      } finally {
+        delete process.env.ADMIN_EMAILS;
+      }
+    });
+
+    it('an admin created outside registration can manage users and credits', async () => {
+      const registered = await registerUser(app);
+      expect(registered.user.role).toBe('RESEARCHER');
+      await app.get(UsersService).setRole(registered.user.id, 'ADMIN');
+      // The guard reads the role from the database, so promotion applies to the existing token.
+      const admin = registered;
       const target = await registerUser(app);
 
       const users = await api().get('/api/v1/admin/users').set(admin.auth).expect(200);

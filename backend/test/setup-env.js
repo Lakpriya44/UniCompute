@@ -2,7 +2,6 @@
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-1234';
 process.env.ENABLE_DEMO_TOPUP = 'true';
-process.env.ADMIN_EMAILS = 'admin@test.edu';
 process.env.SCHEDULER_MODE = 'mock';
 process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret';

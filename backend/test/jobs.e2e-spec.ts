@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
+import { UsersService } from '../src/users/users.service';
 import { createTestApp, registerUser, validJob } from './helpers/create-app';
 
 describe('UniCompute REST API E2E: jobs, credits, ownership', () => {
@@ -132,13 +133,13 @@ describe('UniCompute REST API E2E: jobs, credits, ownership', () => {
     });
 
     it('admins can list every job', async () => {
-      const admin = await registerUser(app, { email: 'admin@test.edu' }).catch(() => null);
+      // Self-registration never grants ADMIN (UNICOM-98), so promote directly.
+      const admin = await registerUser(app);
+      await app.get(UsersService).setRole(admin.user.id, 'ADMIN');
       const alice = await registerUser(app);
       await api().post('/api/v1/jobs').set(alice.auth).send(validJob()).expect(201);
-      if (admin) {
-        const all = await api().get('/api/v1/admin/jobs').set(admin.auth).expect(200);
-        expect(all.body.some((j: any) => j.userId === alice.user.id)).toBe(true);
-      }
+      const all = await api().get('/api/v1/admin/jobs').set(admin.auth).expect(200);
+      expect(all.body.some((j: any) => j.userId === alice.user.id)).toBe(true);
     });
   });
 });

@@ -10,6 +10,7 @@
     "prisma:generate": "npx prisma generate",
     "prisma:migrate": "npx prisma migrate dev",
     "prisma:deploy": "npx prisma migrate deploy",
+    "create-admin": "npx ts-node scripts/create-admin.ts",
     "test": "npx jest",
     "test:watch": "npx jest --watch",
     "test:cov": "npx jest --coverage"
