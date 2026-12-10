@@ -38,7 +38,9 @@ export class AuthService {
         passwordHash,
         name: dto.name.trim(),
         institution: dto.institution.trim(),
-        role: cfg.adminEmails.includes(email) ? 'ADMIN' : 'RESEARCHER',
+        // UNICOM-98: self-registration never grants ADMIN. Admins are created with
+        // `npm run create-admin` or promoted via PATCH /admin/users/:id/role.
+        role: 'RESEARCHER',
       });
     } catch (err: any) {
       if (err?.code === 'P2002') throw new ConflictException('An account with this email already exists.');
