@@ -10,8 +10,7 @@ docker compose up -d                     # from repo root: PostgreSQL 16 + Admin
 cd backend
 cp .env.example .env                     # then edit (set JWT_SECRET!)
 npm install                              # from repo root: npm install
-npx prisma migrate reset                 # FIRST TIME after this update: Job now has a required userId, so old dev rows can't migrate
-npx prisma migrate dev --name auth_wallet_payments
+npx prisma migrate dev                   # applies prisma/migrations (first time on an old dev DB: npx prisma migrate reset)
 npm run backend:dev                      # from repo root
 npm run backend:test                     # 58 tests, no database or network needed
 ```
