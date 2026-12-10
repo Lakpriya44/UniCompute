@@ -6,16 +6,30 @@ Every route needs `Authorization: Bearer <accessToken>` unless marked **public**
 ## Setup
 
 ```bash
+docker compose up -d                     # from repo root: PostgreSQL 16 + Adminer (see "Run with Postgres")
 cd backend
-docker-compose up -d                     # PostgreSQL 16
 cp .env.example .env                     # then edit (set JWT_SECRET!)
 npm install                              # from repo root: npm install
-npx prisma migrate reset                 # FIRST TIME after this update: Job now has a required userId, so old dev rows can't migrate
-npx prisma migrate dev --name auth_wallet_payments
+npx prisma migrate dev                   # applies prisma/migrations (first time on an old dev DB: npx prisma migrate reset)
 npm run backend:dev                      # from repo root
 npm run backend:test                     # 58 tests, no database or network needed
 ```
 Without a reachable PostgreSQL the server falls back to an in-memory store (dev/tests only; data is lost on restart; `/health` shows `"database":"memory"`).
+
+## Run with Postgres
+
+1. From the repository root: copy `.env.example` to `.env`, then run `docker compose up -d`.
+   Defaults: user `unicompute`, password `unicompute_secret`, database `unicompute`, port `5432` (bound to 127.0.0.1).
+2. In `backend/.env`, `DATABASE_URL` must use the same values:
+   `postgresql://unicompute:unicompute_secret@127.0.0.1:5432/unicompute?schema=public`
+3. From `backend/`: `npx prisma generate`, then `npx prisma migrate dev` (or `npx prisma db push` for a quick local schema).
+4. Start the backend and open `/api/v1/health`. It must show `"database":"postgres"`; `"memory"` means Postgres was not reached.
+5. Create the first admin: `npm run create-admin -- --email <email> --name "<name>" --institution "<institution>"`.
+6. Adminer: http://127.0.0.1:8080 (server `db`).
+
+If you created the Postgres volume earlier with other credentials, Postgres keeps the old user.
+Remove the `unicompute_postgres_data` volume (Docker Desktop, Volumes tab) and start again. This deletes local data only.
+`npm test` never needs Postgres: tests use the in-memory store.
 
 ## Endpoints
 
