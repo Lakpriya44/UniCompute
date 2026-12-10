@@ -8,12 +8,19 @@ import {
   CircuitBoard,
   Layers3,
   Activity,
+  Send,
   ArrowUpRight,
   Zap,
-  ShieldCheck,
 } from "lucide-react";
 
 import styles from "@/styles/landing.module.css";
+import BlurText from "@/components/fx/BlurText";
+import ShinyText from "@/components/fx/ShinyText";
+import SpotlightCard from "@/components/fx/SpotlightCard";
+import ClusterPreview from "@/components/landing/ClusterPreview";
+import Reveal from "@/components/fx/Reveal";
+import HeroCircuit from "@/components/fx/HeroCircuit";
+import FaqAccordion from "@/components/fx/FaqAccordion";
 
 export const metadata: Metadata = {
   title: "UniCompute | Research computing, simplified",
@@ -44,6 +51,13 @@ const features = [
     label: "View dashboard",
   },
 ];
+
+const faqs = [
+  ["What can I run on UniCompute?", "Choose CPU cores, GPUs, memory and wall time for your research workload, then submit it to the queue and follow its status from the dashboard."],
+  ["How do credits work?", "Every new account starts with 250 credits. The estimated cost is reserved when you submit, then settled when the job completes, fails or is cancelled."],
+  ["Is this connected to a real cluster?", "Not yet. UniCompute currently runs on a Mock Slurm scheduler, so resources, execution and credits are simulated for development and demonstration."],
+  ["Do I need to know Slurm commands?", "No. You fill in a simple form and UniCompute prepares the scheduler request for you."],
+] as const;
 
 export default function LandingPage() {
   return (
@@ -79,10 +93,11 @@ export default function LandingPage() {
       <main id="landing-main">
         {/* Hero with circuit-board background */}
         <section
-          className={`${styles.hero} ${styles.photoHero}`}
+          className={styles.hero}
           aria-labelledby="landing-title"
         >
 
+          <HeroCircuit />
           <div className={styles.heroInner}>
             <div className={styles.heroCopy}>
               <div className={styles.kicker}>
@@ -91,49 +106,30 @@ export default function LandingPage() {
               </div>
 
               <h1 id="landing-title">
-                More possibilities.
+                <BlurText text="More possibilities." className={styles.plainLine} />
                 <br />
-                <span>Less complexity.</span>
+                <span><BlurText text="Less complexity." delay={0.3} /></span>
               </h1>
 
-              <p>
-                Access powerful computing resources,
-                submit HPC jobs, and track your workloads
-                through one simple university platform.
+              <p className={styles.introCopy}>
+                Access computing resources, submit HPC jobs, and track your workloads
+                in one university workspace.
               </p>
-
               <div className={styles.actions}>
-                <Link
-                  href="/register"
-                  className={styles.getStarted}
-                >
-                  Register
-                  <ArrowRight size={18} />
+                <Link href="/register" className={styles.getStarted}>
+                  <ShinyText>Register</ShinyText><ArrowRight size={18} />
                 </Link>
-
-                <Link
-                  href="/login"
-                  className={styles.loginButton}
-                >
-                  Sign in
-                  <ArrowUpRight size={16} />
+                <Link href="/login" className={styles.loginButton}>
+                  Sign in<ArrowUpRight size={16} />
                 </Link>
               </div>
-
-              <div className={styles.heroNote}>
-                <ShieldCheck size={15} />
-                <span>
-                  One workspace for your next breakthrough
-                </span>
-              </div>
+              <ol className={styles.jobFlow} aria-label="How a compute job runs">
+                <li><span><Send aria-hidden="true" /></span>Submit</li>
+                <li><span><Layers3 aria-hidden="true" /></span>Queue</li>
+                <li><span><Cpu aria-hidden="true" /></span>Compute</li>
+              </ol>
             </div>
-            <aside className={styles.workspacePreview} aria-label="Research workflow illustration">
-              <div className={styles.previewTop}><span><Cpu size={20} /> UniCompute workspace</span><span className={styles.previewBadge}>A simpler workflow</span></div>
-              <div className={styles.previewTitle}><span>FROM IDEA TO INSIGHT</span><h2>Give your research<br />room to grow.</h2><p>Your tools, workloads, and progress. Together.</p></div>
-              <div className={styles.computeTiles}><div><Cpu size={23} /><strong>CPU</strong><span>Compute</span></div><div><CircuitBoard size={23} /><strong>GPU</strong><span>Accelerate</span></div><div><Layers3 size={23} /><strong>Memory</strong><span>Scale</span></div></div>
-              <ol className={styles.workflow}><li><span>01</span><div><strong>Configure your workload</strong><small>Choose the resources you need</small></div></li><li><span>02</span><div><strong>Submit with confidence</strong><small>A clear view before you begin</small></div></li><li><span>03</span><div><strong>Follow every step</strong><small>Keep your research moving forward</small></div></li></ol>
-              <div className={styles.previewFooter}><ShieldCheck size={14} /> Designed for university research</div>
-            </aside>
+            <ClusterPreview />
           </div>
         </section>
 
@@ -142,6 +138,7 @@ export default function LandingPage() {
           id="capabilities"
           className={styles.capabilities}
         >
+          <Reveal>
           <div className={styles.sectionIntro}>
             <p>WHAT YOU CAN DO</p>
 
@@ -152,15 +149,16 @@ export default function LandingPage() {
               from one platform.
             </span>
           </div>
+          </Reveal>
 
           <div className={styles.features}>
             {features.map(
               ({ icon: Icon, title, text, href, label }, i) => (
-                <article key={title}>
+                <Reveal key={title} delay={i * 0.12}>
+                <SpotlightCard className={styles.featureCard} color="rgba(23, 107, 209, .12)">
                   <div className={styles.featureTop}>
                     <Icon size={23} />
-                    <span>0{i + 1}</span>
-                  </div>
+                    </div>
 
                   <h3>{title}</h3>
                   <p>{text}</p>
@@ -169,10 +167,24 @@ export default function LandingPage() {
                     {label}
                     <ArrowRight size={14} />
                   </Link>
-                </article>
+                </SpotlightCard>
+                </Reveal>
               )
             )}
           </div>
+        </section>
+
+        {/* Frequently asked questions (Radix Accordion) */}
+        <section className={styles.faq} aria-labelledby="landing-faq-title">
+          <Reveal>
+            <div className={styles.faqInner}>
+              <div>
+                <p className={styles.faqKicker}>QUESTIONS</p>
+                <h2 id="landing-faq-title">Good to know before you start.</h2>
+              </div>
+              <FaqAccordion items={[...faqs]} tone="dark" />
+            </div>
+          </Reveal>
         </section>
 
         {/* Mock Environment Notice */}

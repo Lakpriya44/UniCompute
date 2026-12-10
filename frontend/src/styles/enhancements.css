@@ -1,0 +1,14 @@
+/* Workspace polish added with the free UI layer. Additive only: no existing rule is removed. */
+.resource-card, .quick-action, .panel, .credit-option { transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.resource-card:hover, .quick-action:hover, .credit-option:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #0f3a7012; border-color: #c9dcf3; }
+.resource-icon { transition: transform .25s ease; }
+.resource-card:hover .resource-icon, .quick-action:hover .resource-icon { transform: scale(1.08) rotate(-5deg); }
+.resource-icon:focus-visible { outline: 3px solid #2285f5; outline-offset: 2px; }
+.resource-value strong, .estimate-total { font-variant-numeric: tabular-nums; }
+.status.running::before, .status.pending::before { animation: uc-pulse 1.6s ease-in-out infinite; }
+@keyframes uc-pulse { 0%, 100% { box-shadow: 0 0 0 0 currentColor; } 50% { box-shadow: 0 0 0 3px transparent; opacity: .55; } }
+.button.primary { transition: background .2s, box-shadow .2s, transform .2s; }
+.button.primary:hover:not(:disabled) { transform: translateY(-1px); }
+.progress-track span { transition: width .8s cubic-bezier(.16, 1, .3, 1); }
+.field > div[dir] { margin-top: 2px; }
+.resource-value strong span { font-size: inherit; color: inherit; letter-spacing: inherit; }

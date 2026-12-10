@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import SiteLayout from "@/components/SiteLayout";
 import { Loading } from "@/components/ui";
+import MotionProvider from "@/components/fx/MotionProvider";
 import "./globals.css";
+import "../styles/enhancements.css";
 
 export const metadata: Metadata = {
   title: { default: "UniCompute | Research workspace", template: "%s | UniCompute" },
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body><Suspense fallback={<Loading />}><SiteLayout>{children}</SiteLayout></Suspense></body>
+      <body><MotionProvider><Suspense fallback={<Loading />}><SiteLayout>{children}</SiteLayout></Suspense></MotionProvider></body>
     </html>
   );
 }

@@ -9,6 +9,7 @@ import {
   Zap,
 } from "lucide-react";
 import AuthForm from "./AuthForm";
+import LoginChip from "./fx/LoginChip";
 import styles from "@/styles/auth.module.css";
 
 export default function AuthPage({
@@ -47,6 +48,7 @@ export default function AuthPage({
             className={styles.artwork}
           />
 
+          {!registering && <LoginChip />}
           <div className={styles.storyContent}>
             <span className={styles.eyebrow}>
               <span /> BUILT FOR RESEARCHERS
