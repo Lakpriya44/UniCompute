@@ -3,7 +3,7 @@
 - **Project:** UniCompute
 - **Jira Issue:** UNICOM-65
 - **Date:** 8 November 2026
-- **Status:** Proposed - Pending Team Confirmation
+- **Status:** Proposed - Under mentor review
 - **Owner:** Member 4
 
 ## 1. Purpose
@@ -93,6 +93,8 @@ Future direction:
 - Real Slurm integration depends on infrastructure access and approval.
 
 ## 8. Backend Architecture Direction
+
+> **Update (10 December 2026):** the backend architecture is now recorded in [ADR-002 Modular Monolith](ADR-002-modular-monolith.md).
 
 The initial backend will remain one application with clear internal module boundaries.
 
