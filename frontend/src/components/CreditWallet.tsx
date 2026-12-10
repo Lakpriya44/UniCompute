@@ -7,6 +7,7 @@ import { useHPC } from "./HPCProvider";
 import { Loading, PageHeading, Panel } from "./ui";
 import { credits, dateTime } from "@/lib/format";
 import { hpcService } from "@/services/mock-hpc-service";
+import CountUp from "./fx/CountUp";
 
 export default function CreditWallet() {
   const { data, refresh } = useHPC();
@@ -26,7 +27,7 @@ export default function CreditWallet() {
   ].sort((a, b) => b.date.localeCompare(a.date));
   return <><PageHeading title="Credit Wallet" description="A little credit. A lot of possibility. Pay as you compute." />
     {feedback && <div className={`notice ${feedback.error ? "error" : "success"}`} role={feedback.error ? "alert" : "status"}><CheckCircle2 size={18} />{feedback.text}</div>}
-    <div className="split-layout"><div className="stack"><section className="wallet-banner"><Wallet size={25} /><p>Available to compute</p><div className="estimate-total">{credits(data.credits.available)} <small>credits</small></div><div className="wallet-stats"><div><small>Reserved for active jobs</small><strong>{credits(data.credits.reserved)} cr</strong></div><div><small>Consumed to date</small><strong>{credits(data.credits.consumed)} cr</strong></div><div><small>Starter grant</small><strong>{data.credits.starter} cr</strong></div></div></section>
+    <div className="split-layout"><div className="stack"><section className="wallet-banner"><Wallet size={25} /><p>Available to compute</p><div className="estimate-total"><CountUp to={data.credits.available} decimals={2} /> <small>credits</small></div><div className="wallet-stats"><div><small>Reserved for active jobs</small><strong>{credits(data.credits.reserved)} cr</strong></div><div><small>Consumed to date</small><strong>{credits(data.credits.consumed)} cr</strong></div><div><small>Starter grant</small><strong>{data.credits.starter} cr</strong></div></div></section>
       <Panel title="Add demo credits" description="One-time top-ups. No subscriptions."><div className="panel-body"><div className="credit-options">{[100, 250, 500].map(amount => <div className="credit-option" key={amount}><div><strong>{amount}</strong><p>demo credits</p></div><button className="button" disabled={busy} onClick={() => void topUp(amount)}><Plus size={13} /> Add {amount}</button></div>)}</div><div className="info-note wallet-link"><Info size={15} />These buttons simulate a credit purchase locally. Real payments, currency pricing, and receipts require the future billing API.</div></div></Panel></div>
       <Panel title="How credits work"><div className="panel-body article"><h3>Start with 250 credits</h3><p>Your demo workspace includes a starter grant and four example jobs. Their consumption is shown in the activity below.</p><h3>Reserve, then consume</h3><p>The full estimate is reserved when you submit. Completed jobs consume it. Cancelling before execution releases the entire reservation; running cancellations are prorated.</p><h3>Top up when you need to</h3><p>There is no monthly subscription. In the live platform, you’ll purchase more credits when your balance runs low.</p><Link className="text-link" href="/jobs/new">Put your credits to work <ArrowRight size={14} /></Link></div></Panel>
     </div>
