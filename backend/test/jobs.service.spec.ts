@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { JobsService, calculateEstimatedCredits } from '../src/jobs/jobs.service';
 import { MockSchedulerAdapter } from '../src/scheduler/mock-scheduler.adapter';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -10,6 +10,9 @@ describe('JobsService (UNICOM-22 & UNICOM-23)', () => {
   let scheduler: MockSchedulerAdapter;
   let wallet: WalletService;
   let userId: string;
+  const createdUserIds: string[] = [];
+
+  const uniqueEmail = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}@test.edu`;
 
   const dto = (over: Record<string, unknown> = {}) => ({
     name: 'Job',
@@ -30,13 +33,18 @@ describe('JobsService (UNICOM-22 & UNICOM-23)', () => {
     wallet = new WalletService(prisma);
     jobsService = new JobsService(prisma, scheduler, wallet);
     const user = await prisma.user.create({
-      data: { email: 'u@test.edu', passwordHash: 'x', name: 'U', institution: 'Uni' },
+      data: { email: uniqueEmail('u'), passwordHash: 'x', name: 'U', institution: 'Uni' },
     });
     userId = user.id;
+    createdUserIds.push(user.id);
     await wallet.grant(userId, 250, 'STARTER');
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
+    delete process.env.SIMULATION_CLUSTER_GPU;
+    // Users cascade to their jobs and credit grants, so each test starts from a clean slate.
+    await prisma.user.deleteMany({ where: { id: { in: createdUserIds.splice(0) } } });
     await prisma.onModuleDestroy();
   });
 
@@ -69,13 +77,44 @@ describe('JobsService (UNICOM-22 & UNICOM-23)', () => {
       await expect(
         jobsService.createJob(userId, dto({ cpu: 64, gpu: 4, ramGb: 256, runtimeMinutes: 1440 }) as any)
       ).rejects.toMatchObject({ status: 402 });
-      expect(await prisma.job.count({})).toBe(0);
+      expect(await prisma.job.count({ where: { userId } })).toBe(0);
+    });
+
+    it('rejects a request larger than the whole cluster (422) and creates nothing', async () => {
+      process.env.SIMULATION_CLUSTER_GPU = '2';
+      await expect(jobsService.createJob(userId, dto({ gpu: 4 }) as any)).rejects.toMatchObject({
+        status: 422,
+        message: expect.stringMatching(/GPUs: requested 4, but the cluster has 2 in total/),
+      });
+      expect(await prisma.job.count({ where: { userId } })).toBe(0);
+    });
+
+    it('rejects with 503 when the cluster reports it is unavailable', async () => {
+      const availability = await scheduler.getAvailability();
+      jest.spyOn(scheduler, 'getAvailability').mockResolvedValueOnce({ ...availability, cluster: 'Unavailable' });
+      await expect(jobsService.createJob(userId, dto() as any)).rejects.toThrow(ServiceUnavailableException);
+    });
+
+    it('rejects with 503 when the scheduler cannot be reached', async () => {
+      jest.spyOn(scheduler, 'getAvailability').mockRejectedValueOnce(new Error('ssh down'));
+      await expect(jobsService.createJob(userId, dto() as any)).rejects.toThrow(ServiceUnavailableException);
+      expect(await prisma.job.count({ where: { userId } })).toBe(0);
+    });
+
+    it('turns a scheduler submit error into a 503 without leaking scheduler output', async () => {
+      jest.spyOn(scheduler, 'submit').mockRejectedValueOnce(new Error('sbatch: error: invalid partition specified: secret'));
+      const err = await jobsService.createJob(userId, dto() as any).catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceUnavailableException);
+      expect(err.message).not.toMatch(/sbatch|partition/);
+      expect(await prisma.job.count({ where: { userId } })).toBe(0);
+      expect((await wallet.getBalance(userId)).available).toBe(250);
     });
   });
 
   describe('Track Job States and Results (UNICOM-23)', () => {
     it('lists only the caller\'s jobs, newest first', async () => {
-      const other = await prisma.user.create({ data: { email: 'o@test.edu', passwordHash: 'x', name: 'O', institution: 'U' } });
+      const other = await prisma.user.create({ data: { email: uniqueEmail('o'), passwordHash: 'x', name: 'O', institution: 'U' } });
+      createdUserIds.push(other.id);
       await wallet.grant(other.id, 250, 'STARTER');
       await jobsService.createJob(userId, dto({ name: 'Job 1' }) as any);
       await jobsService.createJob(userId, dto({ name: 'Job 2' }) as any);
