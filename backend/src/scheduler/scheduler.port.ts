@@ -64,6 +64,23 @@ export interface ClusterResourceAvailability {
   queuedJobs: number;
 }
 
+/** Where a job's output can be found. References only: file contents are not fetched or proxied. */
+export interface JobResultReference {
+  kind: 'stdout' | 'stderr';
+  label: string;
+  /** Path on the cluster's shared filesystem. */
+  location: string;
+}
+
+/** Output and log references the active scheduler can offer for one job. */
+export interface JobResultReferences {
+  /** False when this execution mode produces no real output (mock) or output paths are not configured. */
+  available: boolean;
+  /** Why references are not available, in plain language; null when they are. */
+  message: string | null;
+  references: JobResultReference[];
+}
+
 export interface SchedulerPort {
   /** Queue a job. Resolves with the scheduler's job ID and initial state (normally Pending). */
   submit(submission: SchedulerJobSubmission): Promise<SchedulerJobInfo>;
@@ -76,6 +93,13 @@ export interface SchedulerPort {
    * Rejects if the job is unknown or already in a terminal state.
    */
   cancel(schedulerJobId: string): Promise<SchedulerJobInfo>;
+
+  /**
+   * Log and result references for a job. `started` is whether the job ever began running
+   * (a job cancelled while Pending never wrote output).
+   * Adapters return available=false (with a reason) when they have nothing real to offer.
+   */
+  getResultReferences(schedulerJobId: string, started: boolean): JobResultReferences;
 
   /** Cluster capacity and queue counts for the resources dashboard. */
   getAvailability(): Promise<ClusterResourceAvailability>;

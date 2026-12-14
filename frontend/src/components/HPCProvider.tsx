@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import type { DashboardData } from "@/types/hpc";
-import { hpcService } from "@/services/mock-hpc-service";
+import { hpcService } from "@/services/hpc-service";
 
 const HPCContext = createContext<{ data: DashboardData | null; error: string | null; refresh: () => Promise<void> } | null>(null);
 const subscribeHydration = () => () => {};

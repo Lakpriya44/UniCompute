@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   ClusterResourceAvailability,
+  JobResultReferences,
   SchedulerJobInfo,
   SchedulerJobStatus,
   SchedulerJobSubmission,
@@ -108,6 +109,14 @@ export class MockSchedulerAdapter implements SchedulerPort {
     // Freed capacity may let the next waiting job start straight away.
     this.advanceSimulation(new Date(this.clock));
     return this.toInfo(job);
+  }
+
+  getResultReferences(): JobResultReferences {
+    return {
+      available: false,
+      message: 'Simulated execution: the mock scheduler does not produce logs or output files.',
+      references: [],
+    };
   }
 
   async getAvailability(): Promise<ClusterResourceAvailability> {

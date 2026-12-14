@@ -10,6 +10,15 @@ From `E:\Unicompute\UniCompute-Team\frontend`:
 npm run dev
 ```
 
+To use the NestJS backend instead of the in-browser simulation, create `frontend/.env.local` with:
+
+```
+NEXT_PUBLIC_HPC_SERVICE=api
+BACKEND_API_URL=http://localhost:4000/api/v1
+```
+
+and restart `npm run dev`. Sign in first: job calls go through the same-origin relay `src/app/api/hpc/[...path]/route.ts`, which attaches the httpOnly access cookie. Without `NEXT_PUBLIC_HPC_SERVICE=api` the screens keep using the browser simulation. The admin dashboard still uses the browser simulation in both modes.
+
 Use the exact Local URL printed by Next.js, normally `http://localhost:3000`. For production, run `npm run build`, then `npm start`. Dependencies are already installed; on a fresh checkout use `npm ci` first.
 
 ## Pages
@@ -63,6 +72,10 @@ No video asset was present. For video, add an original or licensed seamless loop
 - `src/lib/scheduler.ts`: pricing, validation, queue transitions, capacity and cancellation accounting.
 - `src/data/mock-data.ts`: isolated seed data and fictional profile.
 - `src/services/mock-hpc-service.ts`: browser storage and replaceable async service adapter.
+- `src/services/api-hpc-service.ts`: the same `HPCService` backed by the NestJS API, plus `getJobResults` (logs and result references).
+- `src/services/hpc-service.ts`: picks the browser simulation or the API from `NEXT_PUBLIC_HPC_SERVICE`.
+- `src/app/api/hpc/[...path]/route.ts`: allowlisted same-origin relay to the backend; adds the access token server-side.
+- `src/components/JobResults.tsx`: "Logs and results" panel on the job page (API mode only).
 - `src/components/HPCProvider.tsx`: polling and hydration-safe UI data.
 - `src/components/AppShell.tsx`, `Sidebar.tsx`, `SiteLayout.tsx`: shared workspace and public-page routing.
 - `src/components/Hero.tsx`: static dashboard hero.
