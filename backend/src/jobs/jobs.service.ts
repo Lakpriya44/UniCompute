@@ -6,6 +6,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { PrismaService } from '../prisma/prisma.service';
@@ -54,6 +56,8 @@ export class JobsService {
       throw new BadRequestException('Job name cannot be blank');
     }
 
+    await this.assertClusterCanRun(dto);
+
     const estimatedCredits = calculateEstimatedCredits(dto.cpu, dto.gpu, dto.ramGb, dto.runtimeMinutes);
 
     // The balance check and the reservation (a new active job) happen under the user's wallet lock,
@@ -72,16 +76,26 @@ export class JobsService {
       }
 
       const platformJobId = uuidv4();
-      const schedulerInfo = await this.scheduler.submit({
-        jobId: platformJobId,
-        name: trimmedName,
-        workload: dto.workload,
-        cpu: dto.cpu,
-        gpu: dto.gpu,
-        ramGb: dto.ramGb,
-        runtimeMinutes: dto.runtimeMinutes,
-        simulateFailure: dto.simulateFailure ?? false,
-      });
+      let schedulerInfo;
+      try {
+        schedulerInfo = await this.scheduler.submit({
+          jobId: platformJobId,
+          name: trimmedName,
+          workload: dto.workload,
+          cpu: dto.cpu,
+          gpu: dto.gpu,
+          ramGb: dto.ramGb,
+          runtimeMinutes: dto.runtimeMinutes,
+          simulateFailure: dto.simulateFailure ?? false,
+        });
+      } catch (err) {
+        if (err instanceof HttpException) throw err;
+        // Raw scheduler output (sbatch stderr, SSH errors) stays in the server log, not in the response.
+        this.logger.error(`Scheduler rejected job for user ${userId}: ${err instanceof Error ? err.message : err}`);
+        throw new ServiceUnavailableException(
+          'The scheduler did not accept this job, so nothing was charged. Please try again shortly.'
+        );
+      }
 
       try {
         const jobRecord = await this.prisma.job.create({
@@ -169,6 +183,39 @@ export class JobsService {
 
     this.logger.log(`Cancelled Job ${id} (charged credits: ${chargedCredits})`);
     return this.mapToResponse(updated);
+  }
+
+  /**
+   * Rejects requests the cluster can never run (more than its total CPU, GPU or RAM) and
+   * submissions while the scheduler is unreachable or the cluster is down. Per-job limits are
+   * checked earlier by CreateJobDto; this covers the cluster's actual size, which can be smaller.
+   */
+  private async assertClusterCanRun(dto: CreateJobDto): Promise<void> {
+    let availability;
+    try {
+      availability = await this.scheduler.getAvailability();
+    } catch (err) {
+      this.logger.error(`Could not read cluster availability: ${err instanceof Error ? err.message : err}`);
+      throw new ServiceUnavailableException(
+        'The scheduler is not reachable right now, so the job was not submitted. Please try again shortly.'
+      );
+    }
+
+    if (availability.cluster === 'Unavailable') {
+      throw new ServiceUnavailableException('The cluster is currently unavailable. Please try again later.');
+    }
+
+    const checks = [
+      { label: 'CPU cores', requested: dto.cpu, total: availability.cpu.total, unit: '' },
+      { label: 'GPUs', requested: dto.gpu, total: availability.gpu.total, unit: '' },
+      { label: 'RAM', requested: dto.ramGb, total: availability.ramGb.total, unit: ' GB' },
+    ];
+    const tooLarge = checks
+      .filter((c) => c.requested > c.total)
+      .map((c) => `${c.label}: requested ${c.requested}${c.unit}, but the cluster has ${c.total}${c.unit} in total`);
+    if (tooLarge.length > 0) {
+      throw new UnprocessableEntityException(`This job can never run on this cluster. ${tooLarge.join('; ')}.`);
+    }
   }
 
   private async findOwned(userId: string, id: string): Promise<any> {
