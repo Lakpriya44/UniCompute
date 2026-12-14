@@ -57,6 +57,8 @@ export class ApiHPCService implements HPCService {
     const data: DashboardData = {
       user: this.user,
       jobs,
+      // The API has no admin soft delete yet, so nothing is ever in the deleted list.
+      deletedJobs: [],
       resources,
       credits: wallet.credits,
       grants: wallet.grants,
@@ -81,6 +83,15 @@ export class ApiHPCService implements HPCService {
   async addDemoCredits(amount: number): Promise<void> {
     await send("wallet/demo-topup", { method: "POST", body: JSON.stringify({ amount }) });
     this.cached = null;
+  }
+
+  /** Admin soft delete exists only in the browser simulation; the API has no endpoint for it yet. */
+  async deleteJob(): Promise<void> {
+    throw new ApiError(501, "Deleting jobs is not available with the UniCompute API yet.");
+  }
+
+  async restoreJob(): Promise<void> {
+    throw new ApiError(501, "Restoring jobs is not available with the UniCompute API yet.");
   }
 
   /** Log and result references for one of the user's jobs (GET /jobs/:id/results). */

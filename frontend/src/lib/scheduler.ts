@@ -95,3 +95,18 @@ export function cancelInScheduler(source: DemoState, id: string, now: number): D
   // Free resources immediately and admit the next eligible waiting job.
   return advanceScheduler(state, state.lastTick);
 }
+/** Soft-deletes a job: active jobs are cancelled first so reserved credits are released. */
+export function deleteInScheduler(source: DemoState, id: string, now: number): DemoState {
+  const current = advanceScheduler(source, now);
+  const target = current.jobs.find(item => item.id === id);
+  if (!target || target.deletedAt) throw new Error("This job could not be found.");
+  const state = isActive(target) ? cancelInScheduler(current, id, now) : current;
+  const deletedAt = new Date(state.lastTick).toISOString();
+  return { ...state, jobs: state.jobs.map(job => job.id === id ? { ...job, deletedAt } : job) };
+}
+export function restoreInScheduler(source: DemoState, id: string, now: number): DemoState {
+  const state = advanceScheduler(source, now);
+  const target = state.jobs.find(item => item.id === id);
+  if (!target || !target.deletedAt) throw new Error("This deleted job could not be found.");
+  return { ...state, jobs: state.jobs.map(job => job.id === id ? { ...job, deletedAt: null } : job) };
+}

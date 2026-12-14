@@ -1,0 +1,31 @@
+# Weekly dependency updates, opened against Dev so they go through CI and review
+# before reaching main. Minor and patch updates are grouped to keep the PR count low.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    target-branch: Dev
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: Dev
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: Dev
+    schedule:
+      interval: monthly
