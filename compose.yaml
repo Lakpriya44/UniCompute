@@ -1,0 +1,47 @@
+name: unicompute
+
+# Local development database for the UniCompute backend.
+# Credentials come from .env (copy .env.example to .env). The defaults match
+# DATABASE_URL in backend/.env.example, so `docker compose up -d` works as is.
+
+services:
+
+  db:
+    image: postgres:16
+    container_name: unicompute-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unicompute}
+      POSTGRES_USER: ${POSTGRES_USER:-unicompute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unicompute_secret}
+
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:4
+    container_name: unicompute-adminer
+    restart: unless-stopped
+
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

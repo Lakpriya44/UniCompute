@@ -27,8 +27,19 @@ The stack is proposed in [ADR-001](docs/decisions/ADR-001-technology-stack.md) a
 | Database | PostgreSQL | In use |
 | ORM | Prisma | In use |
 | Scheduler Integration | Scheduler port: mock simulator, real Slurm over SSH | In use (Slurm not yet validated on the HPC cluster) |
-| Development Environment | Docker, Docker Compose | Planned |
+| Development Environment | Docker, Docker Compose | In use (local PostgreSQL) |
 | ML Service | Python, FastAPI | Planned |
+
+## Local database (Docker Compose)
+
+1. Copy `.env.example` to `.env` (optional: change `POSTGRES_PASSWORD`).
+2. Start Postgres 16 and Adminer: `docker compose up -d`
+3. In `backend/.env`, set `DATABASE_URL` with the same user, password, port and database, for example
+   `postgresql://unicompute:unicompute_secret@127.0.0.1:5432/unicompute?schema=public`
+4. Start the backend. `GET /api/v1/health` should report `"database":"postgres"`, not `"memory"`.
+5. Adminer: http://127.0.0.1:8080 (server `db`, credentials from `.env`).
+
+Ports are bound to `127.0.0.1` only. These are local development credentials, not for any shared server.
 
 ## Project Structure
 
@@ -44,12 +55,14 @@ UniCompute/
 ├── docs/
 │   ├── architecture/ C4 diagrams (C1-C3) and simulator vs GPU pilot note
 │   └── decisions/    Architecture Decision Records (ADR-001, ADR-002)
+├── compose.yaml      Local PostgreSQL 16 + Adminer
+├── .env.example      Docker Compose database settings
 ├── .gitignore
 ├── LICENSE
 └── README.md
 ```
 
-`docker-compose.yml` and `ml-service/` are planned and will be added when they are merged into `Dev`.
+`ml-service/` is planned and will be added when it is merged into `Dev`.
 
 ## Git Branching Strategy
 
@@ -88,6 +101,7 @@ The project is in **Sprint 2**. Real HPC access has not been granted yet, so Spr
 - **Scheduler modes:** One scheduler interface selected with `SCHEDULER_MODE`: `mock` (in-process simulator) and `slurm` (SSH-based adapter).
 - **Wallet:** Credits are reserved when a job is submitted and settled when it ends. Payments run in sandbox mode only.
 - **Frontend:** Unified sign-in and dashboard built with Next.js.
+- **Local database:** Docker Compose setup for PostgreSQL 16 with a committed initial Prisma migration.
 
 **In progress (not yet merged into `Dev`):**
 
