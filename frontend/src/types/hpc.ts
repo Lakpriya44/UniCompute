@@ -23,6 +23,8 @@ export interface HPCJob extends JobSubmission {
   estimatedCredits: number;
   chargedCredits: number;
   progress: number;
+  /** Set when an admin removes the job from workspace lists; consumed credits stay in the ledger. */
+  deletedAt?: string | null;
 }
 export interface ResourceAvailability {
   cpu: { available: number; total: number };
@@ -39,6 +41,7 @@ export interface DemoState { version: 1; user: User; jobs: HPCJob[]; grants: Cre
 export interface DashboardData {
   user: User;
   jobs: HPCJob[];
+  deletedJobs: HPCJob[];
   resources: ResourceAvailability;
   credits: CreditBalance;
   grants: CreditGrant[];
@@ -50,5 +53,7 @@ export interface HPCService {
   getDashboard(): Promise<DashboardData>;
   submitJob(submission: JobSubmission): Promise<HPCJob>;
   cancelJob(id: string): Promise<void>;
+  deleteJob(id: string): Promise<void>;
+  restoreJob(id: string): Promise<void>;
   addDemoCredits(amount: number): Promise<void>;
 }

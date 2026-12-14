@@ -1,5 +1,5 @@
 import { createDemoState } from "../data/mock-data";
-import { advanceScheduler, cancelInScheduler, creditBalance, resourceAvailability, submitToScheduler, validateSubmission } from "../lib/scheduler";
+import { advanceScheduler, cancelInScheduler, creditBalance, deleteInScheduler, restoreInScheduler, resourceAvailability, submitToScheduler, validateSubmission } from "../lib/scheduler";
 import { JOB_STATUSES, type DemoState, type HPCJob, type HPCService, type JobSubmission } from "../types/hpc";
 
 export const STORAGE_KEY = "unicompute.demo.v1";
@@ -9,7 +9,7 @@ export function isDemoState(value: unknown): value is DemoState {
   const s = value as DemoState;
   if (s.version !== 1 || !Number.isFinite(s.lastTick) || !s.user || typeof s.user.name !== "string" || typeof s.user.email !== "string" || typeof s.user.institution !== "string" || s.user.role !== "Researcher" || !Array.isArray(s.jobs) || !Array.isArray(s.grants)) return false;
   if (!s.grants.every(g => g && typeof g.id === "string" && Number.isFinite(g.amount) && g.amount > 0 && validDate(g.createdAt) && ["Starter credits", "Demo top-up"].includes(g.kind))) return false;
-  if (!s.jobs.every(j => j && typeof j.id === "string" && typeof j.name === "string" && typeof j.description === "string" && typeof j.simulateFailure === "boolean" && Object.keys(validateSubmission(j, Infinity)).length === 0 && JOB_STATUSES.includes(j.status) && validDate(j.submittedAt) && (j.startedAt === null || validDate(j.startedAt)) && (j.finishedAt === null || validDate(j.finishedAt)) && Number.isFinite(j.estimatedCredits) && j.estimatedCredits >= 0 && Number.isFinite(j.chargedCredits) && j.chargedCredits >= 0 && j.chargedCredits <= j.estimatedCredits && Number.isFinite(j.progress) && j.progress >= 0 && j.progress <= 100 && (j.status !== "Running" || j.startedAt !== null))) return false;
+  if (!s.jobs.every(j => j && typeof j.id === "string" && typeof j.name === "string" && typeof j.description === "string" && typeof j.simulateFailure === "boolean" && Object.keys(validateSubmission(j, Infinity)).length === 0 && JOB_STATUSES.includes(j.status) && validDate(j.submittedAt) && (j.startedAt === null || validDate(j.startedAt)) && (j.finishedAt === null || validDate(j.finishedAt)) && Number.isFinite(j.estimatedCredits) && j.estimatedCredits >= 0 && Number.isFinite(j.chargedCredits) && j.chargedCredits >= 0 && j.chargedCredits <= j.estimatedCredits && Number.isFinite(j.progress) && j.progress >= 0 && j.progress <= 100 && (j.status !== "Running" || j.startedAt !== null) && (j.deletedAt === undefined || j.deletedAt === null || validDate(j.deletedAt)))) return false;
   return new Set(s.jobs.map(j => j.id)).size === s.jobs.length && creditBalance(s).available >= 0;
 }
 
@@ -54,7 +54,7 @@ export class MockHPCService implements HPCService {
   }
   async getDashboard() {
     const state = await this.transaction((source, now) => { const state = advanceScheduler(source, now); return { state, value: state }; });
-    return { user: state.user, jobs: state.jobs, grants: state.grants, credits: creditBalance(state), resources: resourceAvailability(state.jobs), updatedAt: new Date(state.lastTick).toISOString(), storageWarning: this.warning };
+    return { user: state.user, jobs: state.jobs.filter(job => !job.deletedAt), deletedJobs: state.jobs.filter(job => job.deletedAt), grants: state.grants, credits: creditBalance(state), resources: resourceAvailability(state.jobs), updatedAt: new Date(state.lastTick).toISOString(), storageWarning: this.warning };
   }
   async submitJob(input: JobSubmission): Promise<HPCJob> {
     return this.transaction((source, now) => {
@@ -64,6 +64,8 @@ export class MockHPCService implements HPCService {
     });
   }
   async cancelJob(id: string) { await this.transaction((source, now) => ({ state: cancelInScheduler(source, id, now), value: undefined })); }
+  async deleteJob(id: string) { await this.transaction((source, now) => ({ state: deleteInScheduler(source, id, now), value: undefined })); }
+  async restoreJob(id: string) { await this.transaction((source, now) => ({ state: restoreInScheduler(source, id, now), value: undefined })); }
   async addDemoCredits(amount: number) {
     if (![100, 250, 500].includes(amount)) throw new Error("Choose one of the available demo credit amounts.");
     await this.transaction((source, now) => ({ state: { ...advanceScheduler(source, now), grants: [...source.grants, { id: crypto.randomUUID(), amount, createdAt: new Date(now).toISOString(), kind: "Demo top-up" }] }, value: undefined }));

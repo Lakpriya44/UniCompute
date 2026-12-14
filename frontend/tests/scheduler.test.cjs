@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { advanceScheduler, cancelInScheduler, creditBalance, estimateCredits, resourceAvailability, submitToScheduler, validateSubmission, EXECUTION_MS, QUEUE_DELAY_MS } = require('../.test-build/lib/scheduler.js');
+const { advanceScheduler, cancelInScheduler, creditBalance, deleteInScheduler, restoreInScheduler, estimateCredits, resourceAvailability, submitToScheduler, validateSubmission, EXECUTION_MS, QUEUE_DELAY_MS } = require('../.test-build/lib/scheduler.js');
 const { createDemoState } = require('../.test-build/data/mock-data.js');
 const { MockHPCService, STORAGE_KEY, isDemoState } = require('../.test-build/services/mock-hpc-service.js');
 
@@ -97,6 +97,27 @@ test('failure is explicit and releases half the reservation', () => {
   assert.equal(state.jobs[0].progress, 50);
   assert.equal(state.jobs[0].chargedCredits, 1.2);
   assert.equal(creditBalance(state).reserved, 0);
+});
+test('deleting an active job cancels it, releases reserved credits, and keeps consumed credits', () => {
+  const result = submit();
+  const runningAt = NOW + QUEUE_DELAY_MS + EXECUTION_MS / 2;
+  const state = deleteInScheduler(result.state, result.job.id, runningAt);
+  const job = state.jobs.find(j => j.id === result.job.id);
+  assert.equal(job.status, 'Cancelled');
+  assert.ok(job.deletedAt);
+  assert.equal(creditBalance(state).reserved, 0);
+  assert.equal(creditBalance(state).consumed, 1.2);
+  assert.equal(resourceAvailability(state.jobs).cpu.available, 128);
+  assert.throws(() => deleteInScheduler(state, result.job.id, runningAt), /could not be found/);
+});
+test('restoring a deleted job returns it to history without restarting execution', () => {
+  const result = submit();
+  const deleted = deleteInScheduler(result.state, result.job.id, NOW + 1000);
+  const state = restoreInScheduler(deleted, result.job.id, NOW + 2000);
+  const job = state.jobs.find(j => j.id === result.job.id);
+  assert.equal(job.deletedAt, null);
+  assert.equal(job.status, 'Cancelled');
+  assert.throws(() => restoreInScheduler(state, result.job.id, NOW + 3000), /could not be found/);
 });
 test('clock rollback does not reverse job states or consume negative credits', () => {
   const result = submit();
