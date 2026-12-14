@@ -6,7 +6,7 @@ The platform aims to help users select CPU and GPU resources, submit and monitor
 
 ## Main Features
 
-The planned platform features include:
+The platform features include (see Current Development Status for what is built today):
 
 - **Resource Management:** View available CPU, GPU, and memory resources.
 - **Job Management:** Submit jobs and monitor their execution status.
@@ -16,37 +16,40 @@ The planned platform features include:
 - **Credit Management:** Support usage-based resource charging and credit management.
 - **ML Resource Advisor:** Recommend suitable computing resources based on job requirements.
 
-## Proposed Technology Stack
+## Technology Stack
 
-The following technologies are proposed for the project and are subject to team and mentor review.
+The stack is proposed in [ADR-001](docs/decisions/ADR-001-technology-stack.md) and is under mentor review.
 
-| Component | Proposed Technology |
-|---|---|
-| Frontend | React, TypeScript, Vite |
-| Main Backend | Node.js, TypeScript, NestJS |
-| Database | PostgreSQL |
-| ORM | Prisma |
-| ML Service | Python, FastAPI |
-| Development Environment | Docker, Docker Compose |
-| Scheduler Integration | Mock Scheduler initially, Real Slurm integration later |
+| Component | Technology | Status |
+|---|---|---|
+| Frontend | Next.js, React, TypeScript | In use |
+| Main Backend | Node.js, TypeScript, NestJS (modular monolith) | In use |
+| Database | PostgreSQL | In use |
+| ORM | Prisma | In use |
+| Scheduler Integration | Scheduler port: mock simulator, real Slurm over SSH | In use (Slurm not yet validated on the HPC cluster) |
+| Development Environment | Docker, Docker Compose | Planned |
+| ML Service | Python, FastAPI | Planned |
 
 ## Project Structure
 
-The following is the proposed repository structure. It will be updated as implementation progresses.
+Current structure of the `Dev` branch:
 
 ```text
 UniCompute/
-├── frontend/
-├── backend/
-├── ml-service/
+├── backend/          NestJS API (see backend/BACKEND.md)
+│   ├── prisma/       Database schema and migrations
+│   ├── src/          auth, users, jobs, scheduler, wallet, payments, resources, admin
+│   └── test/         Unit and end-to-end tests
+├── frontend/         Next.js web application
 ├── docs/
-│   ├── architecture/
-│   └── decisions/
-├── docker-compose.yml
-├── .env.example
+│   ├── architecture/ C4 diagrams (C1-C3) and simulator vs GPU pilot note
+│   └── decisions/    Architecture Decision Records (ADR-001, ADR-002)
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
+
+`docker-compose.yml` and `ml-service/` are planned and will be added when they are merged into `Dev`.
 
 ## Git Branching Strategy
 
@@ -75,18 +78,30 @@ Direct pushes to `main` and `Dev` should be avoided.
 
 ## Current Development Status
 
-The project is currently in its initial development phase.
+The project is in **Sprint 2**. Real HPC access has not been granted yet, so Sprint 2 focused on secure access and a scheduler-ready job workflow.
 
-Sprint 1 focuses on establishing the project foundation and developing a small working prototype.
+**Implemented in Sprint 2:**
 
-The initial prototype is planned to demonstrate:
+- **Authentication:** Sign-in with JWT access tokens and refresh tokens; logout revokes the refresh token.
+- **Roles and ownership:** RESEARCHER and ADMIN roles. Users can only see their own jobs; admin routes are restricted to admins.
+- **Job management:** Submit, list, view and cancel jobs, with validated CPU, GPU, memory and runtime limits.
+- **Scheduler modes:** One scheduler interface selected with `SCHEDULER_MODE`: `mock` (in-process simulator) and `slurm` (SSH-based adapter).
+- **Wallet:** Credits are reserved when a job is submitted and settled when it ends. Payments run in sandbox mode only.
+- **Frontend:** Unified sign-in and dashboard built with Next.js.
 
-- Simulated resource availability.
-- Basic job submission.
-- Mock scheduler job status updates.
-- Basic job monitoring.
+**In progress (not yet merged into `Dev`):**
 
-**Note:** The initial scheduler demonstration uses simulated behaviour. Integration with a real HPC environment and Slurm scheduler is planned for a later stage, subject to infrastructure access and approval.
+- Slurm dry-run mode that generates the `.slurm` script and shows simulated Slurm commands.
+- Connecting the frontend job screens to the backend API.
+- Access-control tests for ownership (404) and admin routes (403).
+
+**Planned or awaiting external access:**
+
+- Real Slurm job submission on the university HPC cluster (awaiting HPC access and approval).
+- GPU reservations, storage management, group permissions, notifications, promotional tokens and the ML Resource Advisor.
+- University identity provider (SSO) and a production payment provider.
+
+**Note:** Job execution is currently simulated. No results shown so far come from a real HPC cluster.
 
 ## Contribution Guidelines
 
