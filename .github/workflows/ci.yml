@@ -19,35 +19,9 @@ env:
 
 jobs:
   backend:
-    name: Backend (typecheck, build, test)
+    name: Backend (migrations, typecheck, build, test)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-      - name: Validate Prisma schema
-        run: npx prisma validate
-        env:
-          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
-      - name: Typecheck (src and tests)
-        run: npm run typecheck
-      - name: Build
-        run: npm run build
-      - name: Unit and e2e tests (in-memory store, mock scheduler)
-        run: npm test -- --ci
-
-  backend-migrations:
-    name: Backend (Prisma migrations on PostgreSQL)
-    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -66,29 +40,42 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      # Throwaway CI database only; real credentials never live in the workflow.
       DATABASE_URL: postgresql://unicompute:unicompute_ci@127.0.0.1:5432/unicompute?schema=public
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Validate Prisma schema
+        run: npx prisma validate
       - name: Apply migrations
         run: npx prisma migrate deploy
       - name: Check migrations match schema.prisma
         run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+      - name: Typecheck (src and tests)
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Unit and e2e tests (PostgreSQL, mock scheduler)
+        # Suites share one database, so run them one after another.
+        run: npm test -- --ci --runInBand
 
   frontend:
     name: Frontend (lint, typecheck, test, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
