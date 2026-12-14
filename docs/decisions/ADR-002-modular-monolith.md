@@ -6,7 +6,7 @@
 - **Status:** Accepted by team - Mentor review pending
 - **Decided by:** Team (see Decision log)
 - **Owner:** Chandima Wanasinghe (architecture)
-- **Related:** [ADR-001 Technology Stack](ADR-001-technology-stack.md), [C4 diagrams](../architecture/README.md), [Simulator vs single-GPU pilot](../architecture/simulator-vs-gpu-pilot.md)
+- **Related:** [ADR-001 Technology Stack](ADR-001-technology-stack.md), [C4 diagrams](../architecture/README.md), [Simulator vs single-GPU pilot](../architecture/simulator-vs-gpu-pilot.md), [Scheduler integration research](../research/README.md)
 
 ## 1. Context
 
@@ -32,7 +32,7 @@ The backend is a **modular monolith**: one NestJS application, one deployable, o
 
 | Port | Adapters | State |
 |---|---|---|
-| Scheduler (`scheduler.port.ts`) | Mock, Dry-run, Slurm over SSH (`SCHEDULER_MODE=mock\|dry-run\|slurm`) | Built |
+| Scheduler (`scheduler.port.ts`) | Mock, Slurm over SSH (`SCHEDULER_MODE=mock\|slurm`); slurmrestd adapter possible later | Built (SSH not yet validated on the cluster) |
 | Payment | Stripe sandbox, PayPal sandbox | Built (sandbox only) |
 | Storage access | To be decided | Later |
 | Email / notification | To be decided | Later |
@@ -73,7 +73,7 @@ API controllers, Auth & RBAC, Resource Inventory, Group Access Control, GPU Rese
 | Modules own their tables, talk through services | Team | TBC | |
 | Ports and adapters for external systems | Team | TBC | |
 | Mock-first scheduler, real Slurm only with HPC approval | Team | TBC | See simulator vs pilot note |
-| SSH for Slurm access, slurmrestd as an option | Team | TBC | Pending research UNICOM-57/58/59 |
+| SSH for Slurm access, slurmrestd as an option | Team | TBC | Research done (UNICOM-57/58/59, see [docs/research](../research/README.md)). Proposed: SSH for the pilot, slurmrestd if the HPC team runs it. Pending team review |
 | Storage separate from compute | Client | TBC | |
 | Redis / WebSockets deferred, polling for now | Team | TBC | |
 | Resource Advisor (ML) deferred to a later sprint | Team | TBC | Deployment (module or separate Python/FastAPI service) decided then |
