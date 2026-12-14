@@ -16,6 +16,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { roundCredits, formatCredits } from '../common/credits';
 import { CreateJobDto } from './dto/create-job.dto';
 import { JobResponseDto } from './dto/job-response.dto';
+import { JobResultsDto } from './dto/job-results.dto';
 
 export { roundCredits };
 
@@ -146,6 +147,13 @@ export class JobsService {
   async findById(userId: string, id: string): Promise<JobResponseDto> {
     const job = await this.findOwned(userId, id);
     return this.mapToResponse(await this.syncJobState(job));
+  }
+
+  /** Log and result references for one of the caller's jobs (404 for other users' jobs). */
+  async getResults(userId: string, id: string): Promise<JobResultsDto> {
+    const job = await this.syncJobState(await this.findOwned(userId, id));
+    const refs = this.scheduler.getResultReferences(job.schedulerJobId, !!job.startedAt);
+    return { jobId: job.id, status: job.status, ...refs };
   }
 
   async cancelJob(userId: string, id: string): Promise<JobResponseDto> {

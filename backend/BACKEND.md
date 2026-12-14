@@ -46,6 +46,7 @@ Remove the `unicompute_postgres_data` volume (Docker Desktop, Volumes tab) and s
 | POST | `/wallet/demo-topup` | user | `{amount: 100\|250\|500}`; only if `ENABLE_DEMO_TOPUP=true` |
 | POST | `/jobs` | user | submit; **402** if credits are insufficient |
 | GET | `/jobs`, `/jobs/:id` | user | own jobs only (others' IDs return 404) |
+| GET | `/jobs/:id/results` | user | log/output references for own job (`available:false` with a reason in mock mode, before the job starts, or without `SLURM_OUTPUT_DIR`) |
 | POST | `/jobs/:id/cancel` | user | cancel Pending/Running |
 | GET | `/resources/availability` | user | cluster CPU/GPU/RAM + queue counts |
 | GET | `/payments` | user | own payment history |
@@ -72,6 +73,7 @@ Purchased credits are added as a grant with a unique `paymentId`, so a repeated 
 ## Real Slurm (SCHEDULER_MODE=slurm)
 The backend SSHes to the cluster login node and runs `sbatch`, `squeue`, `sacct`, `scancel`, `scontrol`. Needs an account that can submit jobs. Set `SLURM_SSH_*` (pin the host key with `SLURM_SSH_HOST_KEY_SHA256`).
 * Jobs run `SLURM_WRAP_COMMAND` (there is no script/file upload yet). Wall time, CPUs, memory and GPUs come from the form.
+* Set `SLURM_OUTPUT_DIR` (an existing absolute directory on the shared filesystem) to have each job write `unicompute-<jobid>.out` / `.err` there. `GET /jobs/:id/results` then returns those paths once the job has started. Only paths are returned; file contents are not read or served.
 * **Billing is by actual use**: `estimate × elapsed / requested wall time` for every end state (a job that finishes in 1 minute of a 60-minute request is charged ~1/60). The mock keeps its fixed 100% / 50% rules.
 * `sacct` is only needed to read finished jobs; without accounting enabled, finished jobs read as "lost" and are failed with credits released.
 * SSH problems never mark jobs failed: the last known state is kept until the scheduler answers again.

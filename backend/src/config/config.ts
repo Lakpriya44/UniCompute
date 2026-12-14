@@ -14,6 +14,11 @@ export interface SlurmConfig {
   account?: string;
   gpuGres: string;
   wrapCommand: string;
+  /**
+   * Directory on the cluster's shared filesystem for job stdout/stderr (SLURM_OUTPUT_DIR).
+   * When unset, sbatch uses its default and no result references are reported.
+   */
+  outputDir?: string;
 }
 
 export interface AppConfig {
@@ -50,6 +55,11 @@ export function getConfig(): AppConfig {
   const mode = (env.SCHEDULER_MODE || 'mock').toLowerCase();
   if (mode !== 'mock' && mode !== 'slurm') throw new Error(`SCHEDULER_MODE must be "mock" or "slurm" (got "${mode}").`);
 
+  const outputDir = opt(env.SLURM_OUTPUT_DIR);
+  if (outputDir && !/^\/[\w./-]*$/.test(outputDir)) {
+    throw new Error('SLURM_OUTPUT_DIR must be an absolute path using only letters, digits, ".", "_", "-" and "/".');
+  }
+
   return {
     nodeEnv,
     jwtSecret: jwtSecret || DEV_SECRET,
@@ -81,6 +91,7 @@ export function getConfig(): AppConfig {
       account: opt(env.SLURM_ACCOUNT),
       gpuGres: opt(env.SLURM_GPU_GRES) ?? 'gpu',
       wrapCommand: opt(env.SLURM_WRAP_COMMAND) ?? 'hostname && sleep 30',
+      outputDir: outputDir?.replace(/\/+$/, '') || undefined,
     },
   };
 }

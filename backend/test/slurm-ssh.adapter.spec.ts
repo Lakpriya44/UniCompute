@@ -113,6 +113,44 @@ describe('SlurmSshAdapter (SSH stubbed)', () => {
     expect(cmd).not.toContain('rm -rf /');
   });
 
+  describe('output and result references', () => {
+    afterEach(() => {
+      delete process.env.SLURM_OUTPUT_DIR;
+    });
+
+    it('does not set --output and reports no references when SLURM_OUTPUT_DIR is unset', async () => {
+      exec.mockResolvedValueOnce(ok('4243\n'));
+      await adapter.submit({ jobId: 'u', name: 'n', workload: 'w', cpu: 1, gpu: 0, ramGb: 1, runtimeMinutes: 1 });
+      expect(exec.mock.calls[0][0]).not.toContain('--output');
+      expect(adapter.getResultReferences('4243', true)).toMatchObject({ available: false, references: [] });
+    });
+
+    it('writes stdout/stderr to SLURM_OUTPUT_DIR and returns matching references once started', async () => {
+      process.env.SLURM_OUTPUT_DIR = '/scratch/unicompute/';
+      exec.mockResolvedValueOnce(ok('4244\n'));
+      await adapter.submit({ jobId: 'u', name: 'n', workload: 'w', cpu: 1, gpu: 0, ramGb: 1, runtimeMinutes: 1 });
+      const cmd: string = exec.mock.calls[0][0];
+      expect(cmd).toContain(`'--output=/scratch/unicompute/unicompute-%j.out'`);
+      expect(cmd).toContain(`'--error=/scratch/unicompute/unicompute-%j.err'`);
+
+      expect(adapter.getResultReferences('4244', false)).toMatchObject({ available: false, message: expect.stringMatching(/starts running/) });
+      expect(adapter.getResultReferences('4244', true)).toEqual({
+        available: true,
+        message: null,
+        references: [
+          { kind: 'stdout', label: 'Standard output', location: '/scratch/unicompute/unicompute-4244.out' },
+          { kind: 'stderr', label: 'Error log', location: '/scratch/unicompute/unicompute-4244.err' },
+        ],
+      });
+      expect(adapter.getResultReferences('../etc', true)).toMatchObject({ available: false, references: [] });
+    });
+
+    it('rejects a relative or unsafe SLURM_OUTPUT_DIR', () => {
+      process.env.SLURM_OUTPUT_DIR = 'out; rm -rf ~';
+      expect(() => adapter.getResultReferences('1', true)).toThrow(/SLURM_OUTPUT_DIR/);
+    });
+  });
+
   it('surfaces sbatch failures', async () => {
     exec.mockResolvedValueOnce({ stdout: '', stderr: 'sbatch: error: Batch job submission failed', code: 1 });
     await expect(

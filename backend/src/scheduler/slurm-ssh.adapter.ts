@@ -4,6 +4,7 @@ import { Client } from 'ssh2';
 import { getConfig } from '../config/config';
 import {
   ClusterResourceAvailability,
+  JobResultReferences,
   SchedulerJobInfo,
   SchedulerJobStatus,
   SchedulerJobSubmission,
@@ -143,6 +144,10 @@ export class SlurmSshAdapter implements SchedulerPort, OnModuleDestroy {
     const partition = sub.gpu > 0 ? cfg.gpuPartition ?? cfg.partition : cfg.partition;
     if (partition) args.push(`--partition=${partition}`);
     if (cfg.account) args.push(`--account=${cfg.account}`);
+    if (cfg.outputDir) {
+      // %j is expanded by Slurm to the job ID; getResultReferences builds the same paths.
+      args.push(`--output=${cfg.outputDir}/unicompute-%j.out`, `--error=${cfg.outputDir}/unicompute-%j.err`);
+    }
     // Users cannot upload scripts yet, so every job runs the operator-configured command.
     args.push(`--wrap=${cfg.wrapCommand}`);
 
@@ -191,6 +196,28 @@ export class SlurmSshAdapter implements SchedulerPort, OnModuleDestroy {
       progress: Math.floor(fraction * 100),
       failureReason: null,
       chargedFraction: fraction,
+    };
+  }
+
+  getResultReferences(schedulerJobId: string, started: boolean): JobResultReferences {
+    const dir = getConfig().slurm.outputDir;
+    if (!dir) {
+      return { available: false, message: 'Output locations are not configured for this cluster yet.', references: [] };
+    }
+    if (!started) {
+      return { available: false, message: 'Logs and output appear here once the job starts running.', references: [] };
+    }
+    // Only numeric Slurm IDs are ever stored; refuse anything else rather than build a path from it.
+    if (!/^\d+$/.test(schedulerJobId)) {
+      return { available: false, message: 'No output location is recorded for this job.', references: [] };
+    }
+    return {
+      available: true,
+      message: null,
+      references: [
+        { kind: 'stdout', label: 'Standard output', location: `${dir}/unicompute-${schedulerJobId}.out` },
+        { kind: 'stderr', label: 'Error log', location: `${dir}/unicompute-${schedulerJobId}.err` },
+      ],
     };
   }
 
