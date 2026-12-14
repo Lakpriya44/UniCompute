@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-.env
-*.log
-=======
-﻿# Node.js dependencies
+# Node.js dependencies
 node_modules/
 # Build outputs
 dist/
@@ -30,4 +26,3 @@ venv/
 # Operating system files
 .DS_Store
 Thumbs.db
->>>>>>> origin/Dev
