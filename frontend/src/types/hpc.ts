@@ -25,15 +25,28 @@ export interface HPCJob extends JobSubmission {
   progress: number;
   /** Set when an admin removes the job from workspace lists; consumed credits stay in the ledger. */
   deletedAt?: string | null;
+  /** Set by the backend API; the in-browser simulation leaves these out. */
+  schedulerJobId?: string;
+  failureReason?: string | null;
 }
 export interface ResourceAvailability {
   cpu: { available: number; total: number };
   gpu: { available: number; total: number };
   ramGb: { available: number; total: number };
-  cluster: "Operational";
-  scheduler: "Mock Slurm";
+  cluster: "Operational" | "Degraded" | "Unavailable";
+  scheduler: "Mock Slurm" | "Slurm";
   runningJobs: number;
   queuedJobs: number;
+}
+/** GET /jobs/:id/results: where a job's logs and output are. References only, never file contents. */
+export interface JobResultReference { kind: "stdout" | "stderr"; label: string; location: string }
+export interface JobResults {
+  jobId: string;
+  status: JobStatus;
+  available: boolean;
+  /** Why nothing is available yet (simulated execution, job not started, not configured). */
+  message: string | null;
+  references: JobResultReference[];
 }
 export interface CreditBalance { available: number; reserved: number; consumed: number; granted: number; starter: number }
 export interface CreditGrant { id: string; amount: number; createdAt: string; kind: "Starter credits" | "Demo top-up" }

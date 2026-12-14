@@ -118,6 +118,25 @@ describe('UniCompute REST API E2E: jobs, credits, ownership', () => {
     });
   });
 
+  describe('logs and result references', () => {
+    it('reports that the mock scheduler has no real output, for the owner only', async () => {
+      const u = await registerUser(app);
+      const job = await api().post('/api/v1/jobs').set(u.auth).send(validJob()).expect(201);
+      const res = await api().get(`/api/v1/jobs/${job.body.id}/results`).set(u.auth).expect(200);
+      expect(res.body).toEqual({
+        jobId: job.body.id,
+        status: 'Pending',
+        available: false,
+        message: expect.stringMatching(/mock scheduler/i),
+        references: [],
+      });
+    });
+
+    it('requires authentication', async () => {
+      await api().get('/api/v1/jobs/any-id/results').expect(401);
+    });
+  });
+
   describe('ownership', () => {
     it("users cannot see, read or cancel each other's jobs", async () => {
       const alice = await registerUser(app);
@@ -126,6 +145,7 @@ describe('UniCompute REST API E2E: jobs, credits, ownership', () => {
 
       await api().get(`/api/v1/jobs/${job.body.id}`).set(bob.auth).expect(404);
       await api().post(`/api/v1/jobs/${job.body.id}/cancel`).set(bob.auth).expect(404);
+      await api().get(`/api/v1/jobs/${job.body.id}/results`).set(bob.auth).expect(404);
       const bobList = await api().get('/api/v1/jobs').set(bob.auth).expect(200);
       expect(bobList.body).toHaveLength(0);
       const bobWallet = await api().get('/api/v1/wallet').set(bob.auth).expect(200);
