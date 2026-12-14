@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { INestApplication } from '@nestjs/common';
 import Stripe from 'stripe';
 import * as request from 'supertest';
@@ -128,7 +129,8 @@ describe('Payments, wallet top-ups (e2e)', () => {
         calls.push({ url, body: init?.body && url.includes('/v2/') ? JSON.parse(init.body) : undefined });
         if (url.endsWith('/v1/oauth2/token')) return json({ access_token: 'tok', expires_in: 3600 });
         if (url.endsWith('/v2/checkout/orders')) {
-          return json({ id: `ORDER-${calls.length}`, links: [{ rel: 'payer-action', href: 'https://paypal.test/approve' }] });
+          // Unique per order: Payment.providerRef is unique, and the database outlives a single test run.
+          return json({ id: `ORDER-${randomUUID()}`, links: [{ rel: 'payer-action', href: 'https://paypal.test/approve' }] });
         }
         if (url.endsWith('/capture')) {
           return json({
