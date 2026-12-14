@@ -7,6 +7,8 @@ import { Bell, ChevronRight, Menu, FlaskConical, ShieldCheck, AlertCircle } from
 import Sidebar from "./Sidebar";
 import { useAuth } from "./AuthProvider";
 import { useHPC } from "./HPCProvider";
+import PageTransition from "./fx/PageTransition";
+import Hint from "./fx/Hint";
 
 const titles: Record<string, string> = { "/dashboard": "Dashboard", "/jobs/new": "Submit Job", "/jobs": "My Jobs", "/resources": "Resources", "/credits": "Credit Wallet", "/analytics": "Usage Analytics", "/notifications": "Notifications", "/docs": "Documentation", "/support": "Support", "/profile": "Profile & Security", "/files": "Files & Storage" };
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -42,11 +44,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <header className="topbar">
         <button className="icon-button menu-toggle" aria-label="Open navigation" aria-controls="workspace-navigation" aria-expanded={open} ref={menuButton} onClick={() => setOpen(true)}><Menu size={18} /></button>
         <div className="breadcrumb"><span>Workspace</span><ChevronRight size={12} /><strong>{titles[path] ?? "Job Details"}</strong></div>
-        <div className="topbar-actions"><span className="demo-pill"><FlaskConical size={12} /> Mock Slurm environment</span><Link href="/notifications" className="icon-button" aria-label="View notifications"><Bell size={17} /><span className="notification-dot" /></Link><Link href="/profile" className="profile-link" aria-label="View profile"><span className="avatar">{user?.name.split(" ").map(n => n[0]).slice(0, 2).join("") ?? ""}</span><span className="profile-copy"><strong>{user?.name ?? "Researcher"}</strong><small>{user?.role === "ADMIN" ? "Administrator" : "Researcher"}</small></span></Link></div>
+        <div className="topbar-actions"><span className="demo-pill"><FlaskConical size={12} /> Mock Slurm environment</span><Hint text="Notifications"><Link href="/notifications" className="icon-button" aria-label="View notifications"><Bell size={17} /><span className="notification-dot" /></Link></Hint><Link href="/profile" className="profile-link" aria-label="View profile"><span className="avatar">{user?.name.split(" ").map(n => n[0]).slice(0, 2).join("") ?? ""}</span><span className="profile-copy"><strong>{user?.name ?? "Researcher"}</strong><small>{user?.role === "ADMIN" ? "Administrator" : "Researcher"}</small></span></Link></div>
       </header>
       <main id="main-content" className="dashboard-main" tabIndex={-1}>
         {data?.storageWarning && <div className="notice" role="status"><AlertCircle size={17} />{data.storageWarning}</div>}
-        {error ? <div className="notice error" role="alert"><div>{error}<br /><button className="button" onClick={() => void refresh()}>Retry loading workspace</button></div></div> : children}
+        {error ? <div className="notice error" role="alert"><div>{error}<br /><button className="button" onClick={() => void refresh()}>Retry loading workspace</button></div></div> : <PageTransition>{children}</PageTransition>}
         <footer className="workspace-footer"><span>© UniCompute · Research computing, simplified.</span><span><ShieldCheck size={12} /> Local demo workspace · No real cluster connection</span></footer>
       </main>
     </div>
